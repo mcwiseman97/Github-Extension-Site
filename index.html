@@ -13,111 +13,74 @@
 </head>
 <body>
     <header>
-        <img src="assets/icon.png" id="logo" alt="GH Extensions" width="125" height="125">
+        <img src="assets/icon.png" id="logo" alt="GH Extensions" width="72" height="72">
         <h1>Github Extension Finder</h1>
+        <div class="quota" id="quota" aria-live="polite">
+            <div class="quota__label">
+                <span>GitHub API left</span>
+                <strong id="quota-count">—/60</strong>
+            </div>
+            <div class="quota__bar" role="progressbar" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60" id="quota-bar">
+                <span class="quota__fill" id="quota-fill"></span>
+            </div>
+            <p class="quota__meta mono" id="quota-meta">Estimating searches…</p>
+        </div>
     </header>
-    <form class="search" role="search">
+
+    <form class="search" id="search-form" role="search">
         <label class="visually-hidden" for="search-input">Search extensions</label>
         <input id="search-input" type="search" name="q" placeholder="Search extensions…" autocomplete="off">
-        <button type="submit">Search</button>
+        <button type="submit" id="search-btn">Search</button>
     </form>
 
-    <nav class="filters" aria-label="Filter categories">
-        <button type="button" class="filter is-active">All</button>
-        <button type="button" class="filter">Programming Languages</button>
-        <button type="button" class="filter">Themes</button>
-        <button type="button" class="filter">Linters</button>
-        <button type="button" class="filter">Formatters</button>
-        <button type="button" class="filter">Snippets</button>
-        <button type="button" class="filter">Debuggers</button>
-        <button type="button" class="filter">Keymaps</button>
-        <button type="button" class="filter">Testing</button>
-    </nav>
+    <div class="toolbar">
+        <nav class="filters" id="filters" aria-label="Filter categories">
+            <button type="button" class="filter is-active" data-category="">All</button>
+            <button type="button" class="filter" data-category="Programming Languages">Languages</button>
+            <button type="button" class="filter" data-category="Themes">Themes</button>
+            <button type="button" class="filter" data-category="Linters">Linters</button>
+            <button type="button" class="filter" data-category="Formatters">Formatters</button>
+            <button type="button" class="filter" data-category="Snippets">Snippets</button>
+            <button type="button" class="filter" data-category="Debuggers">Debuggers</button>
+            <button type="button" class="filter" data-category="Keymaps">Keymaps</button>
+            <button type="button" class="filter" data-category="Testing">Testing</button>
+        </nav>
 
-    <main class="listings" aria-label="Extension listings">
-        <article class="extension-card">
-            <img class="extension-card__icon" src="assets/icon.png" alt="" width="48" height="48">
-            <div class="extension-card__body">
-                <h2 class="extension-card__name">Prettier - Code Formatter</h2>
-                <p class="extension-card__meta mono">esbenp.prettier-vscode · v11.0.0</p>
-                <p class="extension-card__desc">Code formatter using Prettier for consistent style across languages.</p>
-                <div class="extension-card__stats">
-                    <span>↓ 48.2M</span>
-                    <span>★ 4.8</span>
-                    <span class="badge badge--positive">Active</span>
-                </div>
-            </div>
-        </article>
+        <label class="sort">
+            <span class="visually-hidden">Sort results</span>
+            <select id="sort-select">
+                <option value="relevance">Most relevant</option>
+                <option value="downloads-desc">Highest downloads</option>
+                <option value="downloads-asc">Lowest downloads</option>
+                <option value="rating-desc">Most popular</option>
+                <option value="name-asc">A–Z</option>
+                <option value="name-desc">Z–A</option>
+                <option value="health-desc">Healthiest first</option>
+            </select>
+        </label>
+    </div>
 
-        <article class="extension-card">
-            <img class="extension-card__icon" src="assets/icon.png" alt="" width="48" height="48">
-            <div class="extension-card__body">
-                <h2 class="extension-card__name">ESLint</h2>
-                <p class="extension-card__meta mono">dbaeumer.vscode-eslint · v3.0.10</p>
-                <p class="extension-card__desc">Integrates ESLint into VS Code for linting JavaScript and TypeScript.</p>
-                <div class="extension-card__stats">
-                    <span>↓ 41.5M</span>
-                    <span>★ 4.6</span>
-                    <span class="badge badge--positive">Active</span>
-                </div>
-            </div>
-        </article>
+    <p class="status" id="status" role="status"></p>
 
-        <article class="extension-card">
-            <img class="extension-card__icon" src="assets/icon.png" alt="" width="48" height="48">
-            <div class="extension-card__body">
-                <h2 class="extension-card__name">GitHub Copilot</h2>
-                <p class="extension-card__meta mono">GitHub.copilot · v1.243.0</p>
-                <p class="extension-card__desc">AI pair programmer that suggests code and entire functions in real time.</p>
-                <div class="extension-card__stats">
-                    <span>↓ 22.1M</span>
-                    <span>★ 4.5</span>
-                    <span class="badge badge--loved">Most Loved</span>
-                </div>
-            </div>
-        </article>
+    <main class="listings" id="listings" aria-label="Extension listings"></main>
 
-        <article class="extension-card">
-            <img class="extension-card__icon" src="assets/icon.png" alt="" width="48" height="48">
-            <div class="extension-card__body">
-                <h2 class="extension-card__name">Live Server</h2>
-                <p class="extension-card__meta mono">ritwickdey.LiveServer · v5.7.9</p>
-                <p class="extension-card__desc">Launch a local development server with live reload for static pages.</p>
-                <div class="extension-card__stats">
-                    <span>↓ 36.8M</span>
-                    <span>★ 4.7</span>
-                    <span class="badge badge--warning">Stale</span>
-                </div>
-            </div>
-        </article>
+    <aside class="compare-tray" id="compare-tray" hidden>
+        <p class="compare-tray__label">Compare (<span id="compare-count">0</span>/2)</p>
+        <div class="compare-tray__items" id="compare-items"></div>
+        <div class="compare-tray__actions">
+            <button type="button" id="compare-open" disabled>Compare</button>
+            <button type="button" class="btn-ghost" id="compare-clear">Clear</button>
+        </div>
+    </aside>
 
-        <article class="extension-card">
-            <img class="extension-card__icon" src="assets/icon.png" alt="" width="48" height="48">
-            <div class="extension-card__body">
-                <h2 class="extension-card__name">Python</h2>
-                <p class="extension-card__meta mono">ms-python.python · v2024.22.0</p>
-                <p class="extension-card__desc">IntelliSense, linting, debugging, and Jupyter support for Python.</p>
-                <div class="extension-card__stats">
-                    <span>↓ 120M</span>
-                    <span>★ 4.4</span>
-                    <span class="badge badge--positive">Active</span>
-                </div>
-            </div>
-        </article>
+    <dialog class="modal" id="detail-modal">
+        <article class="modal__panel" id="detail-panel"></article>
+    </dialog>
 
-        <article class="extension-card">
-            <img class="extension-card__icon" src="assets/icon.png" alt="" width="48" height="48">
-            <div class="extension-card__body">
-                <h2 class="extension-card__name">Material Icon Theme</h2>
-                <p class="extension-card__meta mono">PKief.material-icon-theme · v5.16.0</p>
-                <p class="extension-card__desc">Material Design icons for files and folders in the explorer sidebar.</p>
-                <div class="extension-card__stats">
-                    <span>↓ 28.4M</span>
-                    <span>★ 4.9</span>
-                    <span class="badge badge--pick">Top Pick</span>
-                </div>
-            </div>
-        </article>
-    </main>
+    <dialog class="modal modal--wide" id="compare-modal">
+        <div class="modal__panel" id="compare-panel"></div>
+    </dialog>
+
+    <script type="module" src="scripts/main.js"></script>
 </body>
 </html>
