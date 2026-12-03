@@ -2,8 +2,8 @@ const VSX_SEARCH = "https://open-vsx.org/api/-/search";
 const VSX_API = "https://open-vsx.org/api";
 const DEFAULT_SIZE = 18;
 
-/** Build a normalized extension object from an Open VSX search hit. */
-function mapExtension(entry) {
+/** Turn an Open VSX search hit into the shape the rest of the app uses. */
+function toExtension(entry) {
   return {
     id: `${entry.namespace}.${entry.name}`,
     name: entry.name,
@@ -24,10 +24,10 @@ function mapExtension(entry) {
 }
 
 /**
- * Fetch one extension's full Open VSX record (includes repository URL).
- * Search hits omit repository, so this is required before GitHub enrichment.
+ * Get one extension's full Open VSX record (includes repository URL).
+ * Search hits leave repository out, so we need this before adding GitHub info.
  */
-export async function fetchExtensionDetail(namespace, name) {
+export async function getExtensionDetail(namespace, name) {
   const response = await fetch(`${VSX_API}/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`);
   if (!response.ok) {
     throw new Error(`Open VSX detail failed (${response.status})`);
@@ -64,7 +64,7 @@ export async function searchExtensions({
 
   const data = await response.json();
   return {
-    extensions: (data.extensions || []).map(mapExtension),
+    extensions: (data.extensions || []).map(toExtension),
     totalSize: data.totalSize ?? 0,
   };
 }
