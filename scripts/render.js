@@ -1,7 +1,7 @@
 import { MAX_GITHUB_LOOKUPS_PER_SEARCH } from "./rest.js";
 import { GITHUB_CALLS_PER_HOUR } from "./storage.js";
 
-/** Escape text before inserting into HTML so API strings can't break the page. */
+/* Escape text before inserting into HTML so API strings can't break the page. */
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -11,7 +11,7 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
-/** Format large download counts as short readable strings. */
+/* Format large download counts as short readable strings. */
 export function formatCount(count) {
   const num = Number(count) || 0;
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
@@ -39,7 +39,7 @@ function badgeHtml(badges = []) {
     .join("");
 }
 
-/** Update the header quota meter and estimated searches left this hour. */
+/* Update the header quota meter and estimated searches left this hour. */
 export function renderQuota(rateLimit) {
   const remaining = rateLimit?.remaining ?? GITHUB_CALLS_PER_HOUR;
   const limit = rateLimit?.limit ?? GITHUB_CALLS_PER_HOUR;
@@ -67,14 +67,14 @@ export function renderQuota(rateLimit) {
   quotaEl.classList.toggle("quota--empty", remaining <= 0);
 }
 
-/** Show a short status message above the listings grid. */
+/* Show a short status message above the listings grid. */
 export function renderStatus(message, tone = "info") {
   const statusEl = document.getElementById("status");
   statusEl.textContent = message || "";
   statusEl.dataset.tone = tone;
 }
 
-/** Draw the extension card grid from the current result list. */
+/* Draw the extension card grid from the current result list. */
 export function renderListings(extensions, { compareIds = new Set() } = {}) {
   const root = document.getElementById("listings");
 
@@ -117,7 +117,7 @@ export function renderListings(extensions, { compareIds = new Set() } = {}) {
     .join("");
 }
 
-/** Fill the detail modal with Open VSX + GitHub info for one extension. */
+/* Fill the detail modal with Open VSX + GitHub info for one extension. */
 export function renderDetail(extension) {
   const panel = document.getElementById("detail-panel");
   const github = extension.github;
@@ -153,7 +153,7 @@ export function renderDetail(extension) {
   `;
 }
 
-/** Draw the floating compare tray with the selected extensions. */
+/* Draw the floating compare tray with the selected extensions. */
 export function renderCompareTray(selected) {
   const tray = document.getElementById("compare-tray");
   const items = document.getElementById("compare-items");
@@ -175,7 +175,7 @@ export function renderCompareTray(selected) {
     .join("");
 }
 
-/** Draw a side-by-side comparison of two extensions. */
+/* Draw a side-by-side comparison of two extensions. */
 export function renderCompare(left, right) {
   const panel = document.getElementById("compare-panel");
 
