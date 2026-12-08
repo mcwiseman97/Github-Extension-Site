@@ -1,122 +1,100 @@
-const GITHUB_CACHE_KEY = "gh-ext-cache-v1";
-const DETAIL_CACHE_KEY = "gh-ext-vsx-cache-v1";
-const RATE_LIMIT_KEY = "gh-ext-rate-v1";
-const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-const GITHUB_CALLS_PER_HOUR = 60;
+const githubCacheKey = "gh-ext-cache-v1";
+const detailCacheKey = "gh-ext-vsx-cache-v1";
+const rateLimitKey = "gh-ext-rate-v1";
+const oneDayMs = 24 * 60 * 60 * 1000;
+export const callsPerHour = 60;
 
-/* Read a JSON value from localStorage, or return the fallback. */
 function loadFromStorage(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : fallback;
-  } catch {
+  } catch (error) {
     return fallback;
   }
 }
 
-/* Save a JSON value to localStorage. */
 function saveToStorage(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    // storage full or blocked
+  }
 }
 
-/* Load the GitHub repo cache and drop anything older than a day. */
-export function loadGithubCache() {
-  const cache = loadFromStorage(GITHUB_CACHE_KEY, {});
+/* Drop cache entries older than one day. */
+function loadCache(storageKey) {
+  const cache = loadFromStorage(storageKey, {});
   const now = Date.now();
   let changed = false;
 
-  for (const [key, entry] of Object.entries(cache)) {
-    if (!entry?.savedAt || now - entry.savedAt > ONE_DAY_MS) {
+  for (const key of Object.keys(cache)) {
+    const entry = cache[key];
+    if (!entry || !entry.savedAt || now - entry.savedAt > oneDayMs) {
       delete cache[key];
       changed = true;
     }
   }
 
-  if (changed) saveToStorage(GITHUB_CACHE_KEY, cache);
+  if (changed) saveToStorage(storageKey, cache);
   return cache;
 }
 
-/* Return a saved GitHub repo if it is still less than a day old. */
+function getCachedItem(storageKey, id) {
+  const cache = loadCache(storageKey);
+  const entry = cache[id];
+  if (!entry) return null;
+
+  if (Date.now() - entry.savedAt > oneDayMs) {
+    delete cache[id];
+    saveToStorage(storageKey, cache);
+    return null;
+  }
+
+  return entry.data;
+}
+
+function setCachedItem(storageKey, id, data) {
+  const cache = loadCache(storageKey);
+  cache[id] = { savedAt: Date.now(), data: data };
+  saveToStorage(storageKey, cache);
+}
+
 export function getSavedGithubRepo(repoKey) {
-  const cache = loadGithubCache();
-  const entry = cache[repoKey];
-  if (!entry) return null;
-  if (Date.now() - entry.savedAt > ONE_DAY_MS) {
-    delete cache[repoKey];
-    saveToStorage(GITHUB_CACHE_KEY, cache);
-    return null;
-  }
-  return entry.data;
+  return getCachedItem(githubCacheKey, repoKey);
 }
 
-/* Remember GitHub repo data so later searches can skip a live call. */
 export function saveGithubRepo(repoKey, data) {
-  const cache = loadGithubCache();
-  cache[repoKey] = { savedAt: Date.now(), data };
-  saveToStorage(GITHUB_CACHE_KEY, cache);
+  setCachedItem(githubCacheKey, repoKey, data);
 }
 
-/* Load saved Open VSX detail fields and drop anything older than a day. */
-export function loadDetailCache() {
-  const cache = loadFromStorage(DETAIL_CACHE_KEY, {});
-  const now = Date.now();
-  let changed = false;
-
-  for (const [key, entry] of Object.entries(cache)) {
-    if (!entry?.savedAt || now - entry.savedAt > ONE_DAY_MS) {
-      delete cache[key];
-      changed = true;
-    }
-  }
-
-  if (changed) saveToStorage(DETAIL_CACHE_KEY, cache);
-  return cache;
-}
-
-/* Return saved Open VSX extras for an extension, if still fresh. */
 export function getSavedExtensionDetail(extensionId) {
-  const cache = loadDetailCache();
-  const entry = cache[extensionId];
-  if (!entry) return null;
-  if (Date.now() - entry.savedAt > ONE_DAY_MS) {
-    delete cache[extensionId];
-    saveToStorage(DETAIL_CACHE_KEY, cache);
-    return null;
-  }
-  return entry.data;
+  return getCachedItem(detailCacheKey, extensionId);
 }
 
-/* Remember Open VSX extras (especially the repository URL) for a day. */
 export function saveExtensionDetail(extensionId, data) {
-  const cache = loadDetailCache();
-  cache[extensionId] = { savedAt: Date.now(), data };
-  saveToStorage(DETAIL_CACHE_KEY, cache);
+  setCachedItem(detailCacheKey, extensionId, data);
 }
 
-/** Load how many GitHub calls are left this hour, and when the count resets. */
 export function getRateLimit() {
-  const state = loadFromStorage(RATE_LIMIT_KEY, {
-    remaining: GITHUB_CALLS_PER_HOUR,
-    limit: GITHUB_CALLS_PER_HOUR,
+  const state = loadFromStorage(rateLimitKey, {
+    remaining: callsPerHour,
+    limit: callsPerHour,
     resetAt: null,
   });
 
   if (state.resetAt && Date.now() >= state.resetAt) {
-    return { remaining: GITHUB_CALLS_PER_HOUR, limit: GITHUB_CALLS_PER_HOUR, resetAt: null };
+    return { remaining: callsPerHour, limit: callsPerHour, resetAt: null };
   }
 
   return state;
 }
 
-/* Save the latest GitHub call budget from an API response. */
-export function saveRateLimit({ remaining, limit, resetAt }) {
+export function saveRateLimit(info) {
   const next = {
-    remaining: Number.isFinite(remaining) ? remaining : GITHUB_CALLS_PER_HOUR,
-    limit: Number.isFinite(limit) ? limit : GITHUB_CALLS_PER_HOUR,
-    resetAt: resetAt || null,
+    remaining: Number.isFinite(info.remaining) ? info.remaining : callsPerHour,
+    limit: Number.isFinite(info.limit) ? info.limit : callsPerHour,
+    resetAt: info.resetAt || null,
   };
-  saveToStorage(RATE_LIMIT_KEY, next);
+  saveToStorage(rateLimitKey, next);
   return next;
 }
-
-export { GITHUB_CALLS_PER_HOUR, ONE_DAY_MS };

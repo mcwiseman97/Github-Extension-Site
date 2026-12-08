@@ -5,26 +5,28 @@ import {
   saveExtensionDetail,
   getRateLimit,
   saveRateLimit,
-  GITHUB_CALLS_PER_HOUR,
+  callsPerHour,
 } from "./storage.js";
 import { getExtensionDetail } from "./vsx.js";
 
-const GITHUB_API = "https://api.github.com";
-export const MAX_GITHUB_LOOKUPS_PER_SEARCH = 10;
+const githubApi = "https://api.github.com";
+export const maxLookupsPerSearch = 10;
 
-/* Copy a saved Open VSX detail onto an extension when we already have it. */
 function useSavedDetail(extension) {
   if (extension.repository) return true;
+
   const saved = getSavedExtensionDetail(extension.id);
   if (!saved || saved.repository === undefined) return false;
+
   extension.repository = saved.repository || "";
   if (saved.categories) extension.categories = saved.categories;
   return true;
 }
 
-/* Look up an extension's repository URL, using today's saved copy when possible. */
 async function findRepositoryUrl(extension) {
-  if (useSavedDetail(extension) || extension.repository) return extension.repository;
+  if (useSavedDetail(extension) || extension.repository) {
+    return extension.repository;
+  }
 
   try {
     const detail = await getExtensionDetail(extension.namespace, extension.name);
@@ -36,32 +38,29 @@ async function findRepositoryUrl(extension) {
     extension.repository = payload.repository;
     extension.categories = payload.categories;
     return extension.repository;
-  } catch {
+  } catch (error) {
     saveExtensionDetail(extension.id, { repository: "", categories: [] });
     extension.repository = "";
     return "";
   }
 }
 
-/* Attach GitHub health and badges once we know (or don't know) the repo data. */
-function attachHealthAndBadges(extension, github) {
+function finishExtension(extension, github) {
   extension.github = github;
-  extension.health = judgeRepoHealth(github);
+  extension.health = getHealth(github);
   extension.badges = makeBadges(extension);
 }
 
-/* Pull owner/repo out of a GitHub URL; return null for anything else. */
-export function readGithubRepoFromUrl(url) {
+/* Pull owner/repo out of a GitHub URL. */
+export function getRepoFromUrl(url) {
   if (!url || typeof url !== "string") return null;
 
   try {
-    const cleaned = url
-      .trim()
-      .replace(/^git\+/, "")
-      .replace(/\.git$/i, "");
+    let cleaned = url.trim().replace(/^git\+/, "").replace(/\.git$/i, "");
     const parsed = new URL(cleaned);
+    const host = parsed.hostname.toLowerCase();
 
-    if (!/(^|\.)github\.com$/i.test(parsed.hostname)) return null;
+    if (host !== "github.com" && !host.endsWith(".github.com")) return null;
 
     const parts = parsed.pathname.split("/").filter(Boolean);
     if (parts.length < 2) return null;
@@ -69,36 +68,36 @@ export function readGithubRepoFromUrl(url) {
     return {
       owner: parts[0],
       repo: parts[1],
-      key: `${parts[0]}/${parts[1]}`.toLowerCase(),
+      key: (parts[0] + "/" + parts[1]).toLowerCase(),
     };
-  } catch {
+  } catch (error) {
     return null;
   }
 }
 
-/* Read rate-limit headers from a GitHub response and remember them. */
 function saveRateLimitFromResponse(response) {
   const remaining = Number(response.headers.get("X-RateLimit-Remaining"));
   const limit = Number(response.headers.get("X-RateLimit-Limit"));
   const resetSec = Number(response.headers.get("X-RateLimit-Reset"));
+  const current = getRateLimit();
 
   return saveRateLimit({
-    remaining: Number.isFinite(remaining) ? remaining : getRateLimit().remaining,
-    limit: Number.isFinite(limit) ? limit : GITHUB_CALLS_PER_HOUR,
-    resetAt: Number.isFinite(resetSec) ? resetSec * 1000 : getRateLimit().resetAt,
+    remaining: Number.isFinite(remaining) ? remaining : current.remaining,
+    limit: Number.isFinite(limit) ? limit : callsPerHour,
+    resetAt: Number.isFinite(resetSec) ? resetSec * 1000 : current.resetAt,
   });
 }
 
-/* Ask GitHub how many calls are left (this endpoint does not spend core quota). */
+/* This endpoint does not spend core quota. */
 export async function checkRateLimit() {
   try {
-    const response = await fetch(`${GITHUB_API}/rate_limit`, {
+    const response = await fetch(githubApi + "/rate_limit", {
       headers: { Accept: "application/vnd.github+json" },
     });
     if (!response.ok) return getRateLimit();
 
     const data = await response.json();
-    const core = data.resources?.core;
+    const core = data.resources && data.resources.core;
     if (!core) return getRateLimit();
 
     return saveRateLimit({
@@ -106,37 +105,25 @@ export async function checkRateLimit() {
       limit: core.limit,
       resetAt: core.reset * 1000,
     });
-  } catch {
+  } catch (error) {
     return getRateLimit();
   }
 }
 
-/*
- * Judge how healthy a repo looks from GitHub fields.
- * Returns { score, label, tone } used for badges and sorting.
- */
-export function judgeRepoHealth(github) {
-  if (!github) {
-    return { score: 0, label: "Unknown", tone: "muted" };
+/* Returns { score, label, tone } for badges and sorting. */
+export function getHealth(github) {
+  if (!github) return { score: 0, label: "Unknown", tone: "muted" };
+  if (github.archived) return { score: 0, label: "Dead", tone: "dead" };
+
+  let daysSincePush = 9999;
+  if (github.pushed_at) {
+    daysSincePush =
+      (Date.now() - new Date(github.pushed_at).getTime()) / (1000 * 60 * 60 * 24);
   }
 
-  if (github.archived) {
-    return { score: 0, label: "Dead", tone: "dead" };
-  }
-
-  const daysSincePush = github.pushed_at
-    ? (Date.now() - new Date(github.pushed_at).getTime()) / (1000 * 60 * 60 * 24)
-    : Infinity;
-
-  if (daysSincePush > 365) {
-    return { score: 15, label: "Dead", tone: "dead" };
-  }
-  if (daysSincePush > 180) {
-    return { score: 40, label: "Stale", tone: "warning" };
-  }
-  if (daysSincePush > 90) {
-    return { score: 65, label: "Quiet", tone: "warning" };
-  }
+  if (daysSincePush > 365) return { score: 15, label: "Dead", tone: "dead" };
+  if (daysSincePush > 180) return { score: 40, label: "Stale", tone: "warning" };
+  if (daysSincePush > 90) return { score: 65, label: "Quiet", tone: "warning" };
 
   let score = 80;
   if (github.stargazers_count >= 500) score += 10;
@@ -146,10 +133,11 @@ export function judgeRepoHealth(github) {
   return { score: Math.min(score, 100), label: "Active", tone: "positive" };
 }
 
-/* Build the little status chips shown on cards and detail views. */
 export function makeBadges(extension) {
   const badges = [];
-  const health = extension.health || judgeRepoHealth(extension.github);
+  const health = extension.health || getHealth(extension.github);
+  const rating = extension.averageRating || 0;
+  const downloads = extension.downloadCount || 0;
 
   if (health.label === "Dead") {
     badges.push({ text: "Dead", tone: "dead" });
@@ -159,18 +147,16 @@ export function makeBadges(extension) {
     badges.push({ text: "Active", tone: "positive" });
   }
 
-  if ((extension.averageRating || 0) >= 4.5 && (extension.downloadCount || 0) >= 100000) {
+  if (rating >= 4.5 && downloads >= 100000) {
     badges.push({ text: "Most Loved", tone: "loved" });
   }
-
-  if ((extension.downloadCount || 0) >= 1000000 && (extension.averageRating || 0) >= 4) {
+  if (downloads >= 1000000 && rating >= 4) {
     badges.push({ text: "Top Pick", tone: "pick" });
   }
 
   return badges;
 }
 
-/* Fetch one GitHub repo, preferring today's saved copy when we have it. */
 export async function getGithubRepo(githubRepo) {
   const saved = getSavedGithubRepo(githubRepo.key);
   if (saved) {
@@ -179,12 +165,18 @@ export async function getGithubRepo(githubRepo) {
 
   const rateLimit = getRateLimit();
   if (rateLimit.remaining <= 0) {
-    return { data: null, usedCache: false, rateLimit, skipped: true };
+    return { data: null, usedCache: false, rateLimit: rateLimit, skipped: true };
   }
 
-  const response = await fetch(`${GITHUB_API}/repos/${githubRepo.owner}/${githubRepo.repo}`, {
-    headers: { Accept: "application/vnd.github+json" },
-  });
+  let response;
+  try {
+    response = await fetch(
+      githubApi + "/repos/" + githubRepo.owner + "/" + githubRepo.repo,
+      { headers: { Accept: "application/vnd.github+json" } }
+    );
+  } catch (error) {
+    return { data: null, usedCache: false, rateLimit: getRateLimit(), error: "network" };
+  }
 
   const nextRateLimit = saveRateLimitFromResponse(response);
 
@@ -198,54 +190,62 @@ export async function getGithubRepo(githubRepo) {
     return { data: null, usedCache: false, rateLimit: nextRateLimit, error: response.status };
   }
 
-  const raw = await response.json();
-  const data = {
-    stargazers_count: raw.stargazers_count ?? 0,
-    open_issues_count: raw.open_issues_count ?? 0,
-    forks_count: raw.forks_count ?? 0,
-    pushed_at: raw.pushed_at || null,
-    archived: Boolean(raw.archived),
-    license: raw.license?.spdx_id || null,
-    html_url: raw.html_url || `https://github.com/${githubRepo.owner}/${githubRepo.repo}`,
-  };
-
-  saveGithubRepo(githubRepo.key, data);
-  return { data, usedCache: false, rateLimit: nextRateLimit };
+  try {
+    const raw = await response.json();
+    const data = {
+      stargazers_count: raw.stargazers_count || 0,
+      open_issues_count: raw.open_issues_count || 0,
+      forks_count: raw.forks_count || 0,
+      pushed_at: raw.pushed_at || null,
+      archived: Boolean(raw.archived),
+      license: raw.license && raw.license.spdx_id ? raw.license.spdx_id : null,
+      html_url:
+        raw.html_url ||
+        "https://github.com/" + githubRepo.owner + "/" + githubRepo.repo,
+    };
+    saveGithubRepo(githubRepo.key, data);
+    return { data: data, usedCache: false, rateLimit: nextRateLimit };
+  } catch (error) {
+    return { data: null, usedCache: false, rateLimit: nextRateLimit, error: "bad-json" };
+  }
 }
 
-/*
- * Add GitHub health info to Open VSX results.
- * Uses today's saved copies first; only makes fresh calls up to maxLookups.
- */
-export async function addGithubDetails(
-  extensions,
-  { maxLookups = MAX_GITHUB_LOOKUPS_PER_SEARCH, onRateLimitChange } = {}
-) {
+/* Add GitHub info. Uses cache first; only makes fresh calls up to maxLookups. */
+export async function addGithubDetails(extensions, options) {
+  options = options || {};
+  const maxLookups =
+    options.maxLookups != null ? options.maxLookups : maxLookupsPerSearch;
+  const onRateUpdate = options.onRateUpdate;
+
   let freshLookups = 0;
+  let failedLookups = 0;
   let rateLimit = getRateLimit();
   const waitingForLookup = [];
 
-  for (const extension of extensions) {
+  for (let i = 0; i < extensions.length; i++) {
+    const extension = extensions[i];
     useSavedDetail(extension);
 
-    const githubRepo = readGithubRepoFromUrl(extension.repository);
+    const githubRepo = getRepoFromUrl(extension.repository);
     if (githubRepo) {
       const saved = getSavedGithubRepo(githubRepo.key);
       if (saved) {
-        attachHealthAndBadges(extension, saved.missing ? null : saved);
+        finishExtension(extension, saved.missing ? null : saved);
         continue;
       }
     }
 
-    if (extension.repository && !readGithubRepoFromUrl(extension.repository)) {
-      attachHealthAndBadges(extension, null);
+    if (extension.repository && !getRepoFromUrl(extension.repository)) {
+      finishExtension(extension, null);
       continue;
     }
 
     waitingForLookup.push(extension);
   }
 
-  for (const extension of waitingForLookup) {
+  for (let i = 0; i < waitingForLookup.length; i++) {
+    const extension = waitingForLookup[i];
+
     if (freshLookups >= maxLookups || rateLimit.remaining <= 0) {
       extension.github = null;
       extension.health = { score: 0, label: "Pending", tone: "muted" };
@@ -253,21 +253,38 @@ export async function addGithubDetails(
       continue;
     }
 
-    await findRepositoryUrl(extension);
-    const githubRepo = readGithubRepoFromUrl(extension.repository);
+    try {
+      await findRepositoryUrl(extension);
+      const githubRepo = getRepoFromUrl(extension.repository);
 
-    if (!githubRepo) {
-      attachHealthAndBadges(extension, null);
-      continue;
+      if (!githubRepo) {
+        finishExtension(extension, null);
+        continue;
+      }
+
+      const result = await getGithubRepo(githubRepo);
+      rateLimit = result.rateLimit;
+      if (onRateUpdate) onRateUpdate(rateLimit);
+      if (!result.usedCache && !result.skipped) freshLookups += 1;
+
+      if (result.error) {
+        failedLookups += 1;
+        finishExtension(extension, null);
+        continue;
+      }
+
+      finishExtension(extension, result.data && result.data.missing ? null : result.data);
+    } catch (error) {
+      console.error("GitHub lookup failed:", error);
+      failedLookups += 1;
+      finishExtension(extension, null);
     }
-
-    const result = await getGithubRepo(githubRepo);
-    rateLimit = result.rateLimit;
-    if (onRateLimitChange) onRateLimitChange(rateLimit);
-    if (!result.usedCache && !result.skipped) freshLookups += 1;
-
-    attachHealthAndBadges(extension, result.data?.missing ? null : result.data);
   }
 
-  return { extensions, rateLimit, freshLookups };
+  return {
+    extensions: extensions,
+    rateLimit: rateLimit,
+    freshLookups: freshLookups,
+    failedLookups: failedLookups,
+  };
 }

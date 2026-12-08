@@ -16,14 +16,14 @@
         <img src="assets/icon.png" id="logo" alt="GH Extensions" width="72" height="72">
         <h1>Github Extension Finder</h1>
         <div class="quota" id="quota" aria-live="polite">
-            <div class="quota__label">
+            <div class="quota-label">
                 <span>GitHub API left</span>
                 <strong id="quota-count">—/60</strong>
             </div>
-            <div class="quota__bar" role="progressbar" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60" id="quota-bar">
-                <span class="quota__fill" id="quota-fill"></span>
+            <div class="quota-track" role="progressbar" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60" id="quota-bar">
+                <span class="quota-fill" id="quota-fill"></span>
             </div>
-            <p class="quota__meta mono" id="quota-meta">Estimating searches…</p>
+            <p class="quota-meta mono" id="quota-meta">Estimating searches…</p>
         </div>
     </header>
 
@@ -65,20 +65,20 @@
     <main class="listings" id="listings" aria-label="Extension listings"></main>
 
     <aside class="compare-tray" id="compare-tray" hidden>
-        <p class="compare-tray__label">Compare (<span id="compare-count">0</span>/2)</p>
-        <div class="compare-tray__items" id="compare-items"></div>
-        <div class="compare-tray__actions">
+        <p class="compare-label">Compare (<span id="compare-count">0</span>/2)</p>
+        <div class="compare-items" id="compare-items"></div>
+        <div class="compare-actions">
             <button type="button" id="compare-open" disabled>Compare</button>
             <button type="button" class="btn-ghost" id="compare-clear">Clear</button>
         </div>
     </aside>
 
     <dialog class="modal" id="detail-modal">
-        <article class="modal__panel" id="detail-panel"></article>
+        <article class="modal-panel" id="detail-panel"></article>
     </dialog>
 
-    <dialog class="modal modal--wide" id="compare-modal">
-        <div class="modal__panel" id="compare-panel"></div>
+    <dialog class="modal modal-wide" id="compare-modal">
+        <div class="modal-panel" id="compare-panel"></div>
     </dialog>
 
     <script type="module" src="scripts/main.js"></script>
