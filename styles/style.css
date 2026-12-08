@@ -43,7 +43,6 @@ pre,
   color: var(--text-muted);
 }
 
-.quota,
 .extension-card,
 .compare-tray,
 .modal,
@@ -116,29 +115,31 @@ header h1 {
   z-index: 1;
   min-width: 11rem;
   max-width: 14rem;
-  padding: 0.65rem 0.75rem;
-  background: var(--bg-primary);
-  border-radius: 8px;
+  padding: 0.35rem 0;
+  background: transparent;
+  border: none;
 }
 
 .quota-label {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-  margin-bottom: 0.4rem;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  margin-bottom: 0.35rem;
 }
 
 .quota-label strong {
-  color: var(--status-positive);
-  font-family: var(--font-mono);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .quota-track {
-  height: 0.45rem;
-  background: var(--border);
-  border-radius: var(--radius-pill);
+  height: 3px;
+  background: color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 2px;
   overflow: hidden;
 }
 
@@ -146,24 +147,15 @@ header h1 {
   display: block;
   height: 100%;
   width: 100%;
-  background: var(--status-positive);
+  background: var(--accent);
   transition: width 0.25s ease, background 0.25s ease;
 }
 
-@keyframes soft-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.65;
-  }
-}
-
 .quota-meta {
-  margin-top: 0.4rem;
-  font-size: 0.65rem;
+  margin-top: 0.35rem;
+  font-size: 0.7rem;
   line-height: 1.35;
+  font-family: var(--font-sans);
 }
 
 .quota-low .quota-fill,
@@ -172,18 +164,10 @@ header h1 {
   color: var(--status-warning);
 }
 
-.quota-low .quota-fill {
-  animation: soft-pulse 1.4s ease-in-out infinite;
-}
-
 .quota-empty .quota-fill,
 .quota-empty .quota-label strong {
   background: var(--status-danger);
   color: var(--status-danger);
-}
-
-.quota-empty .quota-fill {
-  animation: soft-pulse 1s ease-in-out infinite;
 }
 
 .search {

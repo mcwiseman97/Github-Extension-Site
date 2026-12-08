@@ -77,10 +77,10 @@ export function renderQuota(rateLimit) {
   barEl.setAttribute("aria-valuenow", String(remaining));
   barEl.setAttribute("aria-valuemax", String(limit));
 
-  let resetText = "Hourly GitHub limit";
+  let resetText = "resets each hour";
   if (rateLimit && rateLimit.resetAt) {
     resetText =
-      "Resets " +
+      "resets at " +
       new Date(rateLimit.resetAt).toLocaleTimeString([], {
         hour: "numeric",
         minute: "2-digit",
@@ -88,7 +88,7 @@ export function renderQuota(rateLimit) {
   }
 
   document.getElementById("quota-meta").textContent =
-    "~" + searchesLeft + " searches left · " + resetText;
+    "About " + searchesLeft + " searches left, " + resetText;
 
   const quotaEl = document.getElementById("quota");
   quotaEl.classList.toggle("quota-low", remaining <= 15);
