@@ -150,6 +150,16 @@ header h1 {
   transition: width 0.25s ease, background 0.25s ease;
 }
 
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
 .quota-meta {
   margin-top: 0.4rem;
   font-size: 0.65rem;
@@ -162,10 +172,18 @@ header h1 {
   color: var(--status-warning);
 }
 
+.quota-low .quota-fill {
+  animation: soft-pulse 1.4s ease-in-out infinite;
+}
+
 .quota-empty .quota-fill,
 .quota-empty .quota-label strong {
   background: var(--status-danger);
   color: var(--status-danger);
+}
+
+.quota-empty .quota-fill {
+  animation: soft-pulse 1s ease-in-out infinite;
 }
 
 .search {
@@ -188,10 +206,15 @@ header h1 {
 
 .search button {
   padding: 0.55rem 1rem;
+  transition: filter 0.15s ease, transform 0.15s ease;
 }
 
 .search button:hover {
   filter: brightness(1.1);
+}
+
+.search button:active {
+  transform: scale(0.97);
 }
 
 .visually-hidden {
@@ -253,12 +276,18 @@ header h1 {
   border-radius: var(--radius-pill);
   font-size: 0.875rem;
   font-weight: 500;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease,
+    transform 0.15s ease;
 }
 
 .filter:hover,
 .filter.is-active {
   color: var(--text-primary);
   background: color-mix(in srgb, var(--accent) 18%, var(--bg-secondary));
+}
+
+.filter:hover {
+  transform: translateY(-1px);
 }
 
 .listings {
@@ -270,13 +299,31 @@ header h1 {
   margin: 0 auto;
 }
 
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .extension-card {
   display: flex;
   gap: 0.85rem;
   padding: 1rem;
   border-radius: var(--radius-lg);
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  animation: card-in 0.35s ease both;
+}
+
+.extension-card:hover,
+.extension-card:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 22px rgb(0 0 0 / 32%);
 }
 
 .card-icon {
@@ -285,6 +332,12 @@ header h1 {
   height: 48px;
   border-radius: 8px;
   background: var(--bg-primary);
+  transition: transform 0.45s ease;
+}
+
+.extension-card:hover .card-icon,
+.extension-card:focus-visible .card-icon {
+  transform: rotate(360deg);
 }
 
 .card-body {
@@ -365,6 +418,11 @@ header h1 {
 .btn-small {
   padding: 0.3rem 0.65rem;
   font-size: 0.75rem;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-small:active {
+  transform: scale(0.96);
 }
 
 .btn-small.is-selected {
@@ -376,6 +434,7 @@ header h1 {
   color: var(--text-muted);
   background: transparent;
   border: 1px solid var(--border);
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-ghost:hover {
@@ -394,10 +453,17 @@ header h1 {
   padding: 0.85rem;
   border-radius: var(--radius-lg);
   box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  opacity: 1;
+  transform: translateY(0);
+  transition: transform 0.45s ease, opacity 0.35s ease;
 }
 
+/* Keep it rendered so the slide can actually be seen */
 .compare-tray[hidden] {
-  display: none !important;
+  display: flex !important;
+  opacity: 0;
+  transform: translateY(120%);
+  pointer-events: none;
 }
 
 .compare-label {
@@ -443,6 +509,26 @@ header h1 {
   line-height: 1;
 }
 
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .modal {
   width: min(40rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
@@ -453,12 +539,17 @@ header h1 {
   overflow: auto;
 }
 
+.modal[open] {
+  animation: modal-in 0.2s ease;
+}
+
 .modal-wide {
   width: min(56rem, calc(100vw - 2rem));
 }
 
 .modal::backdrop {
   background: rgb(0 0 0 / 65%);
+  animation: backdrop-in 0.2s ease;
 }
 
 .modal-panel {
