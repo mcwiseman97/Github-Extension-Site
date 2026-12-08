@@ -158,16 +158,43 @@ header h1 {
   font-family: var(--font-sans);
 }
 
-.quota-low .quota-fill,
-.quota-low .quota-label strong {
-  background: var(--status-warning);
-  color: var(--status-warning);
+@keyframes quota-strobe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
 }
 
-.quota-empty .quota-fill,
-.quota-empty .quota-label strong {
+.quota-low .quota-fill {
+  background: var(--status-warning);
+  animation: quota-strobe 1.1s ease-in-out infinite;
+}
+
+.quota-low .quota-label strong {
+  color: var(--status-warning);
+  animation: quota-strobe 1.1s ease-in-out infinite;
+}
+
+.quota-empty .quota-fill {
   background: var(--status-danger);
+  animation: quota-strobe 0.7s ease-in-out infinite;
+}
+
+.quota-empty .quota-label strong {
   color: var(--status-danger);
+  animation: quota-strobe 0.7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quota-low .quota-fill,
+  .quota-low .quota-label strong,
+  .quota-empty .quota-fill,
+  .quota-empty .quota-label strong {
+    animation: none;
+  }
 }
 
 .search {
