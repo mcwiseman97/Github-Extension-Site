@@ -19,7 +19,7 @@ export function formatCount(count) {
   return String(num);
 }
 
-/** Format a date for display, or return a dash when missing. */
+/* Format a date for display, or return a dash when missing. */
 function formatDate(dateValue) {
   if (!dateValue) return "—";
   return new Date(dateValue).toLocaleDateString(undefined, {
@@ -29,7 +29,7 @@ function formatDate(dateValue) {
   });
 }
 
-/** Turn badge data into HTML chips. */
+/* Turn badge data into HTML chips. */
 function badgeHtml(badges = []) {
   return badges
     .map(

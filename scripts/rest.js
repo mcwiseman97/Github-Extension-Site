@@ -12,7 +12,7 @@ import { getExtensionDetail } from "./vsx.js";
 const GITHUB_API = "https://api.github.com";
 export const MAX_GITHUB_LOOKUPS_PER_SEARCH = 10;
 
-/** Copy a saved Open VSX detail onto an extension when we already have it. */
+/* Copy a saved Open VSX detail onto an extension when we already have it. */
 function useSavedDetail(extension) {
   if (extension.repository) return true;
   const saved = getSavedExtensionDetail(extension.id);
@@ -22,7 +22,7 @@ function useSavedDetail(extension) {
   return true;
 }
 
-/** Look up an extension's repository URL, using today's saved copy when possible. */
+/* Look up an extension's repository URL, using today's saved copy when possible. */
 async function findRepositoryUrl(extension) {
   if (useSavedDetail(extension) || extension.repository) return extension.repository;
 
@@ -43,14 +43,14 @@ async function findRepositoryUrl(extension) {
   }
 }
 
-/** Attach GitHub health and badges once we know (or don't know) the repo data. */
+/* Attach GitHub health and badges once we know (or don't know) the repo data. */
 function attachHealthAndBadges(extension, github) {
   extension.github = github;
   extension.health = judgeRepoHealth(github);
   extension.badges = makeBadges(extension);
 }
 
-/** Pull owner/repo out of a GitHub URL; return null for anything else. */
+/* Pull owner/repo out of a GitHub URL; return null for anything else. */
 export function readGithubRepoFromUrl(url) {
   if (!url || typeof url !== "string") return null;
 
@@ -76,7 +76,7 @@ export function readGithubRepoFromUrl(url) {
   }
 }
 
-/** Read rate-limit headers from a GitHub response and remember them. */
+/* Read rate-limit headers from a GitHub response and remember them. */
 function saveRateLimitFromResponse(response) {
   const remaining = Number(response.headers.get("X-RateLimit-Remaining"));
   const limit = Number(response.headers.get("X-RateLimit-Limit"));
@@ -89,7 +89,7 @@ function saveRateLimitFromResponse(response) {
   });
 }
 
-/** Ask GitHub how many calls are left (this endpoint does not spend core quota). */
+/* Ask GitHub how many calls are left (this endpoint does not spend core quota). */
 export async function checkRateLimit() {
   try {
     const response = await fetch(`${GITHUB_API}/rate_limit`, {
@@ -111,7 +111,7 @@ export async function checkRateLimit() {
   }
 }
 
-/**
+/*
  * Judge how healthy a repo looks from GitHub fields.
  * Returns { score, label, tone } used for badges and sorting.
  */
@@ -146,7 +146,7 @@ export function judgeRepoHealth(github) {
   return { score: Math.min(score, 100), label: "Active", tone: "positive" };
 }
 
-/** Build the little status chips shown on cards and detail views. */
+/* Build the little status chips shown on cards and detail views. */
 export function makeBadges(extension) {
   const badges = [];
   const health = extension.health || judgeRepoHealth(extension.github);
@@ -170,7 +170,7 @@ export function makeBadges(extension) {
   return badges;
 }
 
-/** Fetch one GitHub repo, preferring today's saved copy when we have it. */
+/* Fetch one GitHub repo, preferring today's saved copy when we have it. */
 export async function getGithubRepo(githubRepo) {
   const saved = getSavedGithubRepo(githubRepo.key);
   if (saved) {
@@ -213,7 +213,7 @@ export async function getGithubRepo(githubRepo) {
   return { data, usedCache: false, rateLimit: nextRateLimit };
 }
 
-/**
+/*
  * Add GitHub health info to Open VSX results.
  * Uses today's saved copies first; only makes fresh calls up to maxLookups.
  */

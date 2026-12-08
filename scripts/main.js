@@ -23,7 +23,7 @@ const state = {
   loading: false,
 };
 
-/** Map UI sort choices to Open VSX sort params and/or a local reorder function. */
+/* Map UI sort choices to Open VSX sort params and/or a local reorder function. */
 function getSortOptions(sort) {
   switch (sort) {
     case "downloads-desc":
@@ -52,7 +52,7 @@ function getSortOptions(sort) {
   }
 }
 
-/** Pick a local reorder function so sort changes can reshuffle without a new search. */
+/* Pick a local reorder function so sort changes can reshuffle without a new search. */
 function localSortFn(sort) {
   switch (sort) {
     case "downloads-desc":
@@ -72,26 +72,26 @@ function localSortFn(sort) {
   }
 }
 
-/** Reorder the current result list using the active local sort. */
+/* Reorder the current result list using the active local sort. */
 function sortCurrentResults(list) {
   const compare = localSortFn(state.sort) || getSortOptions(state.sort).local;
   if (!compare) return list;
   return [...list].sort(compare);
 }
 
-/** Find an extension in the current results by id. */
+/* Find an extension in the current results by id. */
 function findExtension(id) {
   return state.extensions.find((extension) => extension.id === id);
 }
 
-/** Refresh the listings and compare tray from current state. */
+/* Refresh the listings and compare tray from current state. */
 function updateScreen() {
   const compareIds = new Set(state.compare.map((extension) => extension.id));
   renderListings(sortCurrentResults(state.extensions), { compareIds });
   renderCompareTray(state.compare);
 }
 
-/** Search Open VSX, add GitHub info (from cache when possible), then show results. */
+/* Search Open VSX, add GitHub info (from cache when possible), then show results. */
 async function runSearch() {
   if (state.loading) return;
 
@@ -148,7 +148,7 @@ async function runSearch() {
   }
 }
 
-/** Add or remove an extension from the compare tray (max 2). */
+/* Add or remove an extension from the compare tray (max 2). */
 function toggleCompare(extension) {
   const alreadyIn = state.compare.find((item) => item.id === extension.id);
   if (alreadyIn) {
@@ -162,7 +162,7 @@ function toggleCompare(extension) {
   updateScreen();
 }
 
-/** Open the detail modal for one extension. */
+/* Open the detail modal for one extension. */
 function openDetails(extension) {
   renderDetail(extension);
   document.getElementById("detail-modal").showModal();
@@ -175,7 +175,7 @@ function openCompare() {
   document.getElementById("compare-modal").showModal();
 }
 
-/** Hook up search, filters, sort, listings, and modals. */
+/* Hook up search, filters, sort, listings, and modals. */
 function setupControls() {
   document.getElementById("search-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -252,7 +252,7 @@ function setupControls() {
   }
 }
 
-/** Start the app: show the quota meter and wait for Search before spending API calls. */
+/* Start the app: show the quota meter and wait for Search before spending API calls. */
 async function init() {
   setupControls();
   renderQuota(getRateLimit());

@@ -4,7 +4,7 @@ const RATE_LIMIT_KEY = "gh-ext-rate-v1";
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const GITHUB_CALLS_PER_HOUR = 60;
 
-/** Read a JSON value from localStorage, or return the fallback. */
+/* Read a JSON value from localStorage, or return the fallback. */
 function loadFromStorage(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -14,12 +14,12 @@ function loadFromStorage(key, fallback) {
   }
 }
 
-/** Save a JSON value to localStorage. */
+/* Save a JSON value to localStorage. */
 function saveToStorage(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
-/** Load the GitHub repo cache and drop anything older than a day. */
+/* Load the GitHub repo cache and drop anything older than a day. */
 export function loadGithubCache() {
   const cache = loadFromStorage(GITHUB_CACHE_KEY, {});
   const now = Date.now();
@@ -36,7 +36,7 @@ export function loadGithubCache() {
   return cache;
 }
 
-/** Return a saved GitHub repo if it is still less than a day old. */
+/* Return a saved GitHub repo if it is still less than a day old. */
 export function getSavedGithubRepo(repoKey) {
   const cache = loadGithubCache();
   const entry = cache[repoKey];
@@ -49,14 +49,14 @@ export function getSavedGithubRepo(repoKey) {
   return entry.data;
 }
 
-/** Remember GitHub repo data so later searches can skip a live call. */
+/* Remember GitHub repo data so later searches can skip a live call. */
 export function saveGithubRepo(repoKey, data) {
   const cache = loadGithubCache();
   cache[repoKey] = { savedAt: Date.now(), data };
   saveToStorage(GITHUB_CACHE_KEY, cache);
 }
 
-/** Load saved Open VSX detail fields and drop anything older than a day. */
+/* Load saved Open VSX detail fields and drop anything older than a day. */
 export function loadDetailCache() {
   const cache = loadFromStorage(DETAIL_CACHE_KEY, {});
   const now = Date.now();
@@ -73,7 +73,7 @@ export function loadDetailCache() {
   return cache;
 }
 
-/** Return saved Open VSX extras for an extension, if still fresh. */
+/* Return saved Open VSX extras for an extension, if still fresh. */
 export function getSavedExtensionDetail(extensionId) {
   const cache = loadDetailCache();
   const entry = cache[extensionId];
@@ -86,7 +86,7 @@ export function getSavedExtensionDetail(extensionId) {
   return entry.data;
 }
 
-/** Remember Open VSX extras (especially the repository URL) for a day. */
+/* Remember Open VSX extras (especially the repository URL) for a day. */
 export function saveExtensionDetail(extensionId, data) {
   const cache = loadDetailCache();
   cache[extensionId] = { savedAt: Date.now(), data };
@@ -108,7 +108,7 @@ export function getRateLimit() {
   return state;
 }
 
-/** Save the latest GitHub call budget from an API response. */
+/* Save the latest GitHub call budget from an API response. */
 export function saveRateLimit({ remaining, limit, resetAt }) {
   const next = {
     remaining: Number.isFinite(remaining) ? remaining : GITHUB_CALLS_PER_HOUR,

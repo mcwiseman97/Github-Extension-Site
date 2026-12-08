@@ -2,7 +2,7 @@ const VSX_SEARCH = "https://open-vsx.org/api/-/search";
 const VSX_API = "https://open-vsx.org/api";
 const DEFAULT_SIZE = 18;
 
-/** Turn an Open VSX search hit into the shape the rest of the app uses. */
+/* Turn an Open VSX search hit into the shape the rest of the app uses. */
 function toExtension(entry) {
   return {
     id: `${entry.namespace}.${entry.name}`,
@@ -23,7 +23,7 @@ function toExtension(entry) {
   };
 }
 
-/**
+/*
  * Get one extension's full Open VSX record (includes repository URL).
  * Search hits leave repository out, so we need this before adding GitHub info.
  */
@@ -35,7 +35,7 @@ export async function getExtensionDetail(namespace, name) {
   return response.json();
 }
 
-/**
+/*
  * Search the Open VSX registry by keyword, category, and sort options.
  * Returns { extensions, totalSize } or throws on network/API failure.
  */
